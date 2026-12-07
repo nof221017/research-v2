@@ -17,7 +17,9 @@ from experiment_utils import (
 
 LANDMARK_COUNT = 21
 VIDEO_SUFFIXES = {".avi", ".mkv", ".mov", ".mp4", ".wmv"}
-VIDEO_NAME_PATTERN = re.compile(r"^s(?P<subject>\d+)_p(?P<prompt>\d+)$")
+VIDEO_NAME_PATTERN = re.compile(
+    r"^s(?P<subject>\d+)_(?P<kind>[pf])(?P<index>\d+)$"
+)
 
 
 def load_window_length(experiment: int) -> int:
@@ -143,7 +145,9 @@ def find_videos(
             continue
         if subject is not None and int(match["subject"]) != subject:
             continue
-        if prompt is not None and int(match["prompt"]) != prompt:
+        if prompt is not None and (
+            match["kind"] != "p" or int(match["index"]) != prompt
+        ):
             continue
         videos.append(path)
     return videos

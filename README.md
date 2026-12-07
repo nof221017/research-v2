@@ -70,6 +70,7 @@ research/
     ├── video_recorder.py
     ├── prompt_input.py
     ├── prompt_capture.py
+    ├── freetext_capture.py
     ├── extract_sample.py
     ├── build_codebook.py
     ├── encode_histogram.py
@@ -87,13 +88,14 @@ research/
 
 - 被験者番号: `sXX`
 - プロンプト番号: `pYY`
+- 自由入力録画番号: `fYY`
 - 実験番号: `expEE`
 
 主な処理と生成物は、次の順序で利用します。
 
 | 順序 | 処理 | 入力 | 出力 |
 | --- | --- | --- | --- |
-| 1 | `prompt_capture.py`または`video_recorder.py`で録画 | 被験者番号、プロンプト番号、保存先 | `data/<分割>/<サブセット>/sXX_pYY.mp4` |
+| 1 | `prompt_capture.py`、`freetext_capture.py`または`video_recorder.py`で録画 | 被験者番号、プロンプト番号または録画番号、保存先 | `data/<分割>/<サブセット>/sXX_pYY.mp4`または`sXX_fYY.mp4` |
 | 2 | `extract_sample.py`で特徴量抽出 | 録画済み動画と実験設定の`L` | `experiments/expEE/samples/`と`experiments/expEE/sample_indices/` |
 | 3 | `build_codebook.py`でコードブック学習 | training入力サンプルと実験設定の`L`、`D`、`seed` | `experiments/expEE/models/codebook.npy` |
 | 4 | `encode_histogram.py`でヒストグラム作成 | 入力サンプルとコードブック | `experiments/expEE/histograms/<分割>/<サブセット>/sXX_pYY.npy` |
@@ -129,9 +131,9 @@ experiments/expEE/config.json
 
 | 種類 | 保存形式 |
 | --- | --- |
-| 録画動画 | `data/<分割>/<サブセット>/sXX_pYY.mp4` |
-| 入力サンプル | `experiments/expEE/samples/<分割>/<サブセット>/sXX_pYY.npy` |
-| サンプルのフレーム番号 | `experiments/expEE/sample_indices/<分割>/<サブセット>/sXX_pYY.npy` |
+| 録画動画 | `data/<分割>/<サブセット>/sXX_pYY.mp4`または`sXX_fYY.mp4` |
+| 入力サンプル | `experiments/expEE/samples/<分割>/<サブセット>/sXX_pYY.npy`または`sXX_fYY.npy` |
+| サンプルのフレーム番号 | `experiments/expEE/sample_indices/<分割>/<サブセット>/sXX_pYY.npy`または`sXX_fYY.npy` |
 | コードブック | `experiments/expEE/models/codebook.npy` |
 | ヒストグラム | `experiments/expEE/histograms/<分割>/<サブセット>/sXX_pYY.npy` |
 | オフセット空間 | `experiments/expEE/offset/validation/sXX_pYY__sAA_pBB.csv` |
@@ -156,9 +158,11 @@ experiments/exp01/histograms/validation/enrollment/s03_p07.npy
 
 | プログラム | 概要 | 主な用途 |
 | --- | --- | --- |
+| `webcam_preview.py` | Webカメラのライブ映像をウィンドウ表示します。録画は行いません。 | カメラ映像の確認 |
 | `video_recorder.py` | Webカメラ映像を単独で録画します。 | カメラ動作の確認や、プロンプト入力を伴わない録画 |
 | `prompt_input.py` | `prompts.json`からプロンプトを選択し、キーボード入力を表示・判定します。 | プロンプトと入力画面の単独確認 |
 | `prompt_capture.py` | プロンプト入力とWebカメラ録画を同時に実行します。 | 被験者データの収集 |
+| `freetext_capture.py` | 自由入力とWebカメラ録画を同時に実行します。 | 自由な文章を入力するデータの収集 |
 | `extract_sample.py` | 録画済み動画からMediaPipeランドマーク特徴量と時間窓の開始フレーム番号を保存します。 | 動画から入力サンプルへの変換 |
 | `build_codebook.py` | 実験設定とtrainingサンプルからBoWコードブックを作成します。 | コードブックの学習 |
 | `encode_histogram.py` | 入力サンプルをコードブックへ割り当て、L1正規化したヒストグラムを作成します。 | validation/testヒストグラムの作成 |
@@ -170,6 +174,16 @@ experiments/exp01/histograms/validation/enrollment/s03_p07.npy
 
 ```powershell
 python src\<プログラム名>.py --help
+```
+
+### `webcam_preview.py`
+
+Webカメラのライブ映像をウィンドウに表示します。プロンプト入力や録画は行いません。
+表示ウィンドウ上で`q`キーまたは`Esc`キーを押すと終了します。
+
+```powershell
+python src\webcam_preview.py
+python src\webcam_preview.py --camera-index 1
 ```
 
 ### `video_recorder.py`
@@ -239,6 +253,28 @@ python src\prompt_capture.py 3 7 --camera-index 1
 python src\prompt_capture.py 3 7 --save-dir validation/enrollment --force
 ```
 
+### `freetext_capture.py`
+
+自由な文章を入力しながらWebカメラ映像を収集します。入力の一致判定は行わず、
+入力文章自体は保存しません。動画名は自由入力用の`sXX_fYY.mp4`形式で保存されます。
+Enterで改行し、矢印キーでカーソルを移動できます。Escで入力を終了すると録画を停止して保存します。
+
+| 引数 | 型 | 概要 | 既定値 |
+| --- | --- | --- | --- |
+| `subject_index` | 位置引数 | 被験者番号 | なし |
+| `recording_index` | 位置引数 | 自由入力録画番号 | なし |
+| `--camera-index` | int | 使用するカメラ番号 | `0` |
+| `--save-dir` | choice | 保存先（`collected`、`training`、`validation/enrollment`、`validation/probe`、`test/probe`） | `collected` |
+| `--force` | flag | 同名の既存動画を上書きする | 指定なし |
+
+```powershell
+# 被験者3の自由入力録画1をcollectedへ保存
+python src\freetext_capture.py 3 1
+
+# validation/probeへ保存し、既存動画を上書き
+python src\freetext_capture.py 3 1 --save-dir validation/probe --force
+```
+
 ### `extract_sample.py`
 
 実験設定`experiments/expXX/config.json`の`L`を読み込み、録画済み動画から
@@ -246,6 +282,8 @@ Lフレームの時間窓サンプルを作成します。時間窓には50%オ�
 動画ごとの時間窓特徴量を`experiments/expXX/samples/`へ、各時間窓の開始フレーム番号を
 `experiments/expXX/sample_indices/`へ保存します。フレーム番号は特徴量配列の行と同じ順序で対応します。
 既存のサンプルとフレーム番号が両方存在する場合は既定でスキップします。
+自由入力録画（`sXX_fYY.mp4`）も処理対象です。`--prompt`を指定した場合は
+プロンプト録画（`sXX_pYY.mp4`）だけが対象です。
 
 | 引数 | 型 | 概要 | 既定値 |
 | --- | --- | --- | --- |

@@ -217,8 +217,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--data-dir",
         type=Path,
-        default=Path("data"),
-        help="入力動画のルートディレクトリ（既定値: data）",
+        help="入力動画のルートディレクトリ（既定値: 実験設定のdata）",
     )
     parser.add_argument("--subject", type=int, help="被験者インデックス")
     parser.add_argument("--prompt", type=int, help="プロンプトインデックス")
@@ -232,16 +231,19 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
-    if not args.data_dir.is_dir():
-        raise SystemExit(f"入力ディレクトリが見つかりません: {args.data_dir}")
-
     try:
-        window_length = load_window_length(args.experiment)
+        config = load_experiment_config(args.experiment)
+        data_dir = args.data_dir if args.data_dir is not None else config.data_dir
+        if not data_dir.is_dir():
+            raise FileNotFoundError(
+                f"入力ディレクトリが見つかりません: {data_dir}"
+            )
+
         output_dir = experiment_directory(args.experiment) / "samples"
         extract_samples(
-            data_dir=args.data_dir,
+            data_dir=data_dir,
             output_dir=output_dir,
-            window_length=window_length,
+            window_length=config.window_length,
             subject=args.subject,
             prompt=args.prompt,
             force=args.force,

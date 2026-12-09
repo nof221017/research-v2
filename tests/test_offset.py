@@ -106,6 +106,7 @@ class OffsetTests(unittest.TestCase):
                 window_length=4,
                 codeword_count=2,
                 random_state=0,
+                data_dir=Path("data"),
             )
             with (
                 patch(

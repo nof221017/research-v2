@@ -15,6 +15,14 @@ research/
 ├── experiments/
 │   ├── exp001/
 │   │   ├── config.json
+│   │   ├── assign.csv
+│   │   ├── data/
+│   │   │   ├── training/
+│   │   │   ├── validation/
+│   │   │   │   ├── enrollment/
+│   │   │   │   └── probe/
+│   │   │   └── test/
+│   │   │       └── probe/
 │   │   ├── samples/
 │   │   │   ├── training/
 │   │   │   ├── validation/
@@ -47,6 +55,8 @@ research/
 │   │
 │   ├── exp002/
 │   │   ├── config.json
+│   │   ├── assign.csv
+│   │   ├── data/
 │   │   ├── samples/
 │   │   ├── sample_indices/
 │   │   ├── models/
@@ -57,6 +67,8 @@ research/
 │   │
 │   └── exp003/
 │       ├── config.json
+│       ├── assign.csv
+│       ├── data/
 │       ├── samples/
 │       ├── sample_indices/
 │       ├── models/
@@ -71,6 +83,7 @@ research/
     ├── prompt_input.py
     ├── prompt_capture.py
     ├── freetext_capture.py
+    ├── assign_data.py
     ├── extract_sample.py
     ├── build_codebook.py
     ├── encode_histogram.py
@@ -96,12 +109,13 @@ research/
 | 順序 | 処理 | 入力 | 出力 |
 | --- | --- | --- | --- |
 | 1 | `prompt_capture.py`、`freetext_capture.py`または`video_recorder.py`で録画 | 被験者番号、プロンプト番号または録画番号、保存先 | `data/<分割>/<サブセット>/sXX_pYY.mp4`または`sXX_fYY.mp4` |
-| 2 | `extract_sample.py`で特徴量抽出 | 録画済み動画と実験設定の`L` | `experiments/expEE/samples/`と`experiments/expEE/sample_indices/` |
-| 3 | `build_codebook.py`でコードブック学習 | training入力サンプルと実験設定の`L`、`D`、`seed` | `experiments/expEE/models/codebook.npy` |
-| 4 | `encode_histogram.py`でヒストグラム作成 | 入力サンプルとコードブック | `experiments/expEE/histograms/<分割>/<サブセット>/sXX_pYY.npy` |
-| 5 | `calibrate_threshold.py`で閾値決定 | 被験者ごとのvalidationヒストグラム | `experiments/expEE/threshold/sXX_threshold.npy`、`experiments/expEE/threshold/sXX_threshold.json` |
-| 6 | `authenticate.py`で本人認証 | test/probeヒストグラムと被験者閾値 | `experiments/expEE/results/authentication.csv` |
-| 7 | `calculate_offset.py`でオフセット空間を計算 | validation/enrollment・probeの入力サンプルとコードブック | `experiments/expEE/offset/validation/` |
+| 2 | `assign_data.py`で実験データを割り当て | `data/collected/`の動画と`experiments/expEE/assign.csv` | `experiments/expEE/data/` |
+| 3 | `extract_sample.py`で特徴量抽出 | 実験データと設定の`L` | `experiments/expEE/samples/`と`experiments/expEE/sample_indices/` |
+| 4 | `build_codebook.py`でコードブック学習 | training入力サンプルと実験設定の`L`、`D`、`seed` | `experiments/expEE/models/codebook.npy` |
+| 5 | `encode_histogram.py`でヒストグラム作成 | 入力サンプルとコードブック | `experiments/expEE/histograms/<分割>/<サブセット>/sXX_pYY.npy` |
+| 6 | `calibrate_threshold.py`で閾値決定 | 被験者ごとのvalidationヒストグラム | `experiments/expEE/threshold/sXX_threshold.npy`、`experiments/expEE/threshold/sXX_threshold.json` |
+| 7 | `authenticate.py`で本人認証 | test/probeヒストグラムと被験者閾値 | `experiments/expEE/results/authentication.csv` |
+| 8 | `calculate_offset.py`でオフセット空間を計算 | validation/enrollment・probeの入力サンプルとコードブック | `experiments/expEE/offset/validation/` |
 
 ### 実験設定
 
@@ -112,8 +126,10 @@ experiments/expEE/config.json
 ```
 
 設定には、連結するフレーム数`L`、コードワード数`D`、乱数シード`seed`、
-および使用する手法を記述します。実験番号を指定すると、対応する設定から
-入力サンプル、コードブック、ヒストグラムの保存先を決定します。
+使用する手法`method`、および動画データのディレクトリ`data`を記述します。
+`data`が相対パスの場合は設定ファイルがある実験ディレクトリから解決します。
+たとえば`"data": "data"`は`experiments/expEE/data/`を指します。実験番号を指定すると、
+対応する設定から入力サンプル、コードブック、ヒストグラムの保存先を決定します。
 
 ### 保存先とファイル名
 
@@ -163,6 +179,7 @@ experiments/exp01/histograms/validation/enrollment/s03_p07.npy
 | `prompt_input.py` | `prompts.json`からプロンプトを選択し、キーボード入力を表示・判定します。 | プロンプトと入力画面の単独確認 |
 | `prompt_capture.py` | プロンプト入力とWebカメラ録画を同時に実行します。 | 被験者データの収集 |
 | `freetext_capture.py` | 自由入力とWebカメラ録画を同時に実行します。 | 自由な文章を入力するデータの収集 |
+| `assign_data.py` | 割り当てCSVに基づいて収集済み動画を実験用フォルダへコピーします。 | 実験データの準備 |
 | `extract_sample.py` | 録画済み動画からMediaPipeランドマーク特徴量と時間窓の開始フレーム番号を保存します。 | 動画から入力サンプルへの変換 |
 | `build_codebook.py` | 実験設定とtrainingサンプルからBoWコードブックを作成します。 | コードブックの学習 |
 | `encode_histogram.py` | 入力サンプルをコードブックへ割り当て、L1正規化したヒストグラムを作成します。 | validation/testヒストグラムの作成 |
@@ -275,9 +292,25 @@ python src\freetext_capture.py 3 1
 python src\freetext_capture.py 3 1 --save-dir validation/probe --force
 ```
 
+### `assign_data.py`
+
+`experiments/expEE/assign.csv`の`subject`、`prompt`、`dir`列に基づき、
+`data/collected/sXX_pYY.mp4`を`experiments/expEE/data/<dir>/`へコピーします。
+`dir`には`training`や`validation\enrollment`のような相対ディレクトリを指定します。
+コピー先に同名ファイルがある場合はスキップします。
+明示的に上書きする場合は`--force`を指定してください。
+
+```powershell
+# exp02のassign.csvに従って動画をコピー
+python src\assign_data.py 2
+
+# コピー先の同名動画を上書き
+python src\assign_data.py 2 --force
+```
+
 ### `extract_sample.py`
 
-実験設定`experiments/expXX/config.json`の`L`を読み込み、録画済み動画から
+実験設定`experiments/expXX/config.json`の`L`を読み込み、設定の`data`が指す動画から
 Lフレームの時間窓サンプルを作成します。時間窓には50%オーバーラップを使用し、
 動画ごとの時間窓特徴量を`experiments/expXX/samples/`へ、各時間窓の開始フレーム番号を
 `experiments/expXX/sample_indices/`へ保存します。フレーム番号は特徴量配列の行と同じ順序で対応します。
@@ -288,7 +321,7 @@ Lフレームの時間窓サンプルを作成します。時間窓には50%オ�
 | 引数 | 型 | 概要 | 既定値 |
 | --- | --- | --- | --- |
 | `experiment` | 位置引数 | 実験番号（例: `1`は`exp01`） | なし |
-| `--data-dir` | Path | 入力動画のルートディレクトリ | `data` |
+| `--data-dir` | Path | 入力動画のルートディレクトリ（実験設定の`data`を上書き） | 実験設定の`data` |
 | `--subject` | int | 被験者番号でフィルタ | 指定なし |
 | `--prompt` | int | プロンプト番号でフィルタ | 指定なし |
 | `--force` | flag | 既存の入力サンプルを上書きする | 指定なし |
@@ -300,7 +333,7 @@ python src\extract_sample.py 1
 # 被験者1のプロンプト2だけ処理
 python src\extract_sample.py 1 --subject 1 --prompt 2
 
-# 別の入力ディレクトリを使用
+# 指定した入力ディレクトリで実験設定を上書き
 python src\extract_sample.py 1 --data-dir data
 
 # 既存サンプルを再処理して上書き

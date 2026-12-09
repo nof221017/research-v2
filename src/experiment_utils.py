@@ -15,6 +15,7 @@ class ExperimentConfig:
     window_length: int
     codeword_count: int
     random_state: int
+    data_dir: Path
 
 
 def validate_experiment(experiment: int) -> None:
@@ -60,6 +61,7 @@ def load_experiment_config(experiment: int) -> ExperimentConfig:
     window_length = config_data.get("L")
     codeword_count = config_data.get("D")
     random_state = config_data.get("seed")
+    data_dir_value = config_data.get("data")
 
     if not isinstance(method, str):
         raise ValueError(f"{config_path} の method は文字列で指定してください")
@@ -82,10 +84,19 @@ def load_experiment_config(experiment: int) -> ExperimentConfig:
         )
     if isinstance(random_state, bool) or not isinstance(random_state, int):
         raise ValueError(f"{config_path} の seed は整数で指定してください")
+    if not isinstance(data_dir_value, str) or not data_dir_value.strip():
+        raise ValueError(
+            f"{config_path} の data はディレクトリ名を文字列で指定してください"
+        )
+
+    data_dir = Path(data_dir_value)
+    if not data_dir.is_absolute():
+        data_dir = experiment_directory(experiment) / data_dir
 
     return ExperimentConfig(
         method=method,
         window_length=window_length,
         codeword_count=codeword_count,
         random_state=random_state,
+        data_dir=data_dir,
     )

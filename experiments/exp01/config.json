@@ -2,5 +2,6 @@
     "method": "bow",
     "L": 4,
     "D": 400,
-    "seed": 42
+    "seed": 42,
+    "data": "data\\pre"
 }

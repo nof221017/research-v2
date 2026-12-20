@@ -1,0 +1,24 @@
+experiment,scope,candidate_subject,comparison_count,genuine_count,impostor_count,tpr,fpr,fnr,auc,eer,status
+2,subject,1,21,1,20,1,0,0,1,0,ok
+2,subject,2,21,1,20,1,0,0,1,0,ok
+2,subject,3,21,1,20,1,0,0,1,0,ok
+2,subject,4,21,1,20,1,0,0,1,0,ok
+2,subject,5,21,1,20,1,0,0,1,0,ok
+2,subject,6,21,1,20,1,0,0,1,0,ok
+2,subject,7,21,1,20,1,0,0,1,0,ok
+2,subject,8,21,1,20,1,0,0,1,0,ok
+2,subject,9,21,1,20,1,0,0,1,0,ok
+2,subject,10,21,1,20,1,0,0,1,0,ok
+2,subject,11,21,1,20,1,0,0,1,0,ok
+2,subject,12,21,1,20,1,0,0,1,0,ok
+2,subject,13,21,1,20,1,0,0,1,0,ok
+2,subject,14,21,1,20,1,0,0,1,0,ok
+2,subject,15,21,1,20,1,0,0,1,0,ok
+2,subject,16,21,1,20,1,0,0,1,0,ok
+2,subject,17,21,1,20,1,0,0,1,0,ok
+2,subject,18,21,1,20,1,0,0,1,0,ok
+2,subject,19,21,1,20,1,0,0,1,0,ok
+2,subject,20,21,1,20,1,0,0,1,0,ok
+2,subject,21,21,1,20,1,0,0,1,0,ok
+2,macro,,441,21,420,1,0,0,1,0,averaged over 21/21 candidate subjects with both classes
+2,micro,,441,21,420,1,0,0,1,0,ok

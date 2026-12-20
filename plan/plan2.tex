@@ -142,7 +142,7 @@ FPR0は，TPRが$99\%$のときのFalse Positive Rate
   \begin{tabular}{ll}
     項目 & 条件 \\
     \hline
-    被験者 & EC科（出身）の$19 \sim 21$歳の学生 \\
+    被験者 & EC科（出身）の$19 \sim 21$歳の学生21名 \\
     撮影回数 & 1人あたり5回 \\
     入力文章 & 固定文章$\times$4・自由文章$\times1$ \\
     文章の長さ & $40 \sim 50$words程度 \\
@@ -153,14 +153,17 @@ FPR0は，TPRが$99\%$のときのFalse Positive Rate
   \end{tabular}
 \end{table}
 
-\subsection{処理の流れ}
+撮影した固定文章の動画の長さは，最短で37秒，最長で4分17秒であった．
+
+\subsection{処理の流れと評価指標}
+\label{sec:flow}
 
 取得した動画は，以下のような流れで処理する．
 \begin{enumerate}
   \setlength{\parskip}{0cm}
   \setlength{\itemsep}{0cm}
-  \item 動画を，学習用(training)，検証用(validation)，テスト用(test)に分割する．
-  \item 検証用の動画は，さらに登録用(enrollment)と閾値決定用(probe)に分割する．
+  \item 動画を，学習用(training)，検証用(validation)，テスト用(test)に分ける．
+  \item 検証用の動画は，さらに登録用(enrollment)と閾値決定用(probe)に分ける．
   \item 学習用の動画を用いてコードブックを構築する．
   \item 登録用の動画を用いて個人ごとの特徴表現を作成する．
   \item 登録用と閾値決定用の動画間の類似度を算出し，認証閾値を決定する．
@@ -168,13 +171,63 @@ FPR0は，TPRが$99\%$のときのFalse Positive Rate
   \item 認証結果を評価指標に基づいて評価する．
 \end{enumerate}
 
+評価指標は，以下の値を用いる．
+\begin{itemize}
+  \setlength{\parskip}{0cm}
+  \setlength{\itemsep}{0cm}
+  \item TPR (True Positive Rate)：本人を正しく本人と判定できる割合．1に近いほど良い性能を示す．
+  \item FPR (False Positive Rate)：他人を誤って本人と判定する割合．0に近いほど良い性能を示す．
+  \item FNR (False Negative Rate)：本人を誤って他人と判定する割合．0に近いほど良い性能を示す．
+  \item EER (Equal Error Rate)：FPRとFNRが等しくなる点の値．0に近いほど良い性能を示す．
+  \item AUC (Area Under the ROC Curve)：ROC曲線の下の面積．1に近いほど良い性能を示す．
+\end{itemize}
+
 \subsection{BoWの認証性能}
+
+動画の分割方法について説明する．
+用いた英文4種類をそれぞれA，B，C，Dとする．
+このとき，英文の種類によって分割に偏りが出ないように以下のように動画を割り当てる．
+\begin{table}[htbp]
+  \setlength{\intextsep}{0cm}    % [h]指定などの表の前後を詰める
+  \centering
+  \begin{tabular}{c|cccc}
+    \hline \hline
+    被験者 & A & B & C & D \\
+    \hline
+    1 & 学習用 & 登録用 & 閾値用 & テスト用 \\
+    2 & 登録用 & 閾値用 & テスト用 & 学習用 \\
+    3 & 閾値用 & テスト用 & 学習用 & 登録用 \\
+    4 & テスト用 & 学習用 & 登録用 & 閾値用 \\
+    5 & 学習用 & 登録用 & 閾値用 & テスト用 \\
+    \vdots & \vdots & \vdots & \vdots & \vdots \\
+    \hline\hline
+  \end{tabular}
+\end{table}
+
+BoWのパラメータは，連結フレーム数$L = 4$，コードワード数$D = 400$とした．
+
+\ref{sec:flow}節に示した流れに沿って処理を行い，算出した認証性能を表\ref{tab:BoW_result}に示す．
+\begin{table}[htbp]
+  \setlength{\intextsep}{0cm}    % [h]指定などの表の前後を詰める
+  \centering
+  \caption{BoWの認証性能}
+  \label{tab:BoW_result}
+  \begin{tabular}{ccccc}
+    \hline \hline
+    TPR & FPR & FNR & EER & AUC \\
+    \hline
+    1 & 0 & 0 & 0 & 1 \\
+    \hline\hline
+  \end{tabular}
+\end{table}
+
+21人を対象とし，動画全体を用いた場合，本人と他人とを完全に識別できる結果となった．
 
 \subsection{テスト用動画の長さによる認証性能の変化}
 
 継続認証においては，他人の操作が確認された場合，早い段階でロックアウトすることが重要である．
 そのため，テスト用動画が短い場合でも高い認証性能を示すことが望ましい．
-そこで，テスト用動画の長さを変化させた場合の認証性能の変化を評価する．
+そこで，テスト用動画の長さを短くした場合の認証性能の変化を評価する．
 
 \subsection{自由文章打鍵時の認証性能の変化}
 

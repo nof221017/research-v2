@@ -543,7 +543,9 @@ CSVには認証対象ファイル名、正解ラベル、照合対象被験者�
 ROC AUCおよびEERを計算します。`subject`行は被験者別、`macro`行は被験者別指標の
 平均、`micro`行は全比較をまとめた指標です。AUC/EERはgenuineとimpostorの両方を
 含む被験者で計算し、片方しかない場合は空欄になります。既定の出力先は
-`experiments/expEE/results/metrics.csv`です。
+`experiments/expEE/results/metrics.csv`と`experiments/expEE/results/roc_curve.png`です。
+ROC図には被験者別曲線とmacro/micro平均曲線を描画します。曲線の算出には
+`metrics.csv`の集計値ではなく、元の比較スコアが含まれる`authentication.csv`を使います。
 
 ```powershell
 # exp01の認証結果を評価
@@ -551,5 +553,8 @@ python src\evaluate.py 1
 
 # 入出力CSVを指定
 python src\evaluate.py 1 --input experiments\exp01\results\authentication.csv --output experiments\exp01\results\metrics.csv
+
+# ROC図の保存先を指定
+python src\evaluate.py 1 --plot-output experiments\exp01\results\roc_exp01.png
 ```
 

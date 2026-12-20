@@ -91,13 +91,16 @@ class EvaluateTests(unittest.TestCase):
                     ]
                 )
 
-            result_path = evaluate_experiment(
+            metrics_path, plot_path = evaluate_experiment(
                 1,
                 input_path=input_path,
                 output_path=output_path,
             )
 
-            self.assertEqual(result_path, output_path)
+            self.assertEqual(metrics_path, output_path)
+            self.assertEqual(plot_path, directory / "roc_curve.png")
+            self.assertTrue(plot_path.is_file())
+            self.assertGreater(plot_path.stat().st_size, 0)
             with output_path.open(encoding="utf-8", newline="") as csv_file:
                 rows = list(csv.DictReader(csv_file))
             self.assertEqual(

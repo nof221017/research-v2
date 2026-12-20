@@ -8,9 +8,16 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from statistics import mean
 
+import matplotlib
+import numpy as np
 from sklearn.metrics import roc_auc_score, roc_curve
 
 from experiment_utils import experiment_directory
+
+
+matplotlib.use("Agg")
+
+import matplotlib.pyplot as plt
 
 
 REQUIRED_COLUMNS = (
@@ -313,21 +320,154 @@ def save_metrics(
     return output_path
 
 
+def save_roc_plot(
+    output_path: Path,
+    comparisons: list[Comparison],
+    metrics: list[EvaluationMetrics],
+) -> Path:
+    """Plot per-subject, macro-average, and micro-average ROC curves."""
+    comparisons_by_subject: dict[int, list[Comparison]] = defaultdict(list)
+    for comparison in comparisons:
+        comparisons_by_subject[comparison.candidate_subject].append(comparison)
+
+    subject_curves = []
+    for subject, subject_comparisons in sorted(comparisons_by_subject.items()):
+        labels = [
+            int(comparison.true_subject == comparison.candidate_subject)
+            for comparison in subject_comparisons
+        ]
+        if not any(labels) or all(labels):
+            continue
+        scores = [comparison.similarity for comparison in subject_comparisons]
+        false_positive_rates, true_positive_rates, _ = roc_curve(
+            labels,
+            scores,
+            drop_intermediate=False,
+        )
+        subject_curves.append(
+            (false_positive_rates, true_positive_rates)
+        )
+
+    metrics_by_scope = {result.scope: result for result in metrics}
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    figure, axis = plt.subplots(figsize=(8, 8))
+    axis.plot(
+        [0, 1],
+        [0, 1],
+        linestyle="--",
+        color="black",
+        linewidth=1,
+        label="Chance",
+    )
+
+    for index, (false_positive_rates, true_positive_rates) in enumerate(
+        subject_curves
+    ):
+        axis.plot(
+            false_positive_rates,
+            true_positive_rates,
+            color="gray",
+            alpha=0.3,
+            linewidth=0.8,
+            label="Per-subject ROC" if index == 0 else None,
+        )
+
+    if subject_curves:
+        mean_false_positive_rates = np.linspace(0, 1, 1001)
+        mean_true_positive_rates = np.mean(
+            [
+                np.interp(
+                    mean_false_positive_rates,
+                    false_positive_rates,
+                    true_positive_rates,
+                )
+                for false_positive_rates, true_positive_rates in subject_curves
+            ],
+            axis=0,
+        )
+        mean_true_positive_rates[0] = 0
+        mean_true_positive_rates[-1] = 1
+        macro_auc = metrics_by_scope["macro"].auc
+        auc_label = f", AUC={macro_auc:.3f}" if macro_auc is not None else ""
+        axis.plot(
+            mean_false_positive_rates,
+            mean_true_positive_rates,
+            color="tab:blue",
+            linewidth=2.5,
+            label=f"Macro-average{auc_label}",
+        )
+
+    labels = [
+        int(comparison.true_subject == comparison.candidate_subject)
+        for comparison in comparisons
+    ]
+    if any(labels) and not all(labels):
+        scores = [comparison.similarity for comparison in comparisons]
+        false_positive_rates, true_positive_rates, _ = roc_curve(
+            labels,
+            scores,
+            drop_intermediate=False,
+        )
+        micro_auc = metrics_by_scope["micro"].auc
+        auc_label = f", AUC={micro_auc:.3f}" if micro_auc is not None else ""
+        axis.plot(
+            false_positive_rates,
+            true_positive_rates,
+            color="tab:orange",
+            linewidth=2,
+            label=f"Micro-average{auc_label}",
+        )
+
+    if not subject_curves and (not any(labels) or all(labels)):
+        axis.text(
+            0.5,
+            0.5,
+            "ROC unavailable: both classes are required",
+            horizontalalignment="center",
+            verticalalignment="center",
+            transform=axis.transAxes,
+        )
+
+    axis.set(
+        xlim=(0, 1),
+        ylim=(0, 1),
+        xlabel="False Positive Rate",
+        ylabel="True Positive Rate",
+        title=f"ROC Curve - Experiment {metrics[0].experiment}",
+    )
+    axis.set_aspect("equal", adjustable="box")
+    axis.grid(True, linestyle=":", alpha=0.5)
+    axis.legend(loc="lower right")
+    figure.tight_layout()
+    figure.savefig(output_path, dpi=200)
+    plt.close(figure)
+    return output_path
+
+
 def evaluate_experiment(
     experiment: int,
     input_path: Path | None = None,
     output_path: Path | None = None,
-) -> Path:
+    plot_output_path: Path | None = None,
+) -> tuple[Path, Path]:
     """Evaluate one experiment's saved authentication results."""
     experiment_dir = experiment_directory(experiment)
     if input_path is None:
         input_path = experiment_dir / "results" / "authentication.csv"
     if output_path is None:
         output_path = experiment_dir / "results" / "metrics.csv"
+    if plot_output_path is None:
+        plot_output_path = output_path.with_name("roc_curve.png")
 
     comparisons = load_comparisons(input_path)
     metrics = calculate_metrics(experiment, comparisons)
-    return save_metrics(output_path, metrics)
+    saved_metrics_path = save_metrics(output_path, metrics)
+    saved_plot_path = save_roc_plot(
+        plot_output_path,
+        comparisons,
+        metrics,
+    )
+    return saved_metrics_path, saved_plot_path
 
 
 def parse_args() -> argparse.Namespace:
@@ -349,20 +489,27 @@ def parse_args() -> argparse.Namespace:
         type=Path,
         help="評価結果CSV（既定値: experiments/expEE/results/metrics.csv）",
     )
+    parser.add_argument(
+        "--plot-output",
+        type=Path,
+        help="ROC曲線画像の保存先（既定値: metrics.csvと同じディレクトリのroc_curve.png）",
+    )
     return parser.parse_args()
 
 
 def main() -> None:
     args = parse_args()
     try:
-        output_path = evaluate_experiment(
+        metrics_path, plot_path = evaluate_experiment(
             experiment=args.experiment,
             input_path=args.input,
             output_path=args.output,
+            plot_output_path=args.plot_output,
         )
     except (FileNotFoundError, ValueError) as error:
         raise SystemExit(f"エラー: {error}") from error
-    print(f"評価結果を保存しました: {output_path}")
+    print(f"評価結果を保存しました: {metrics_path}")
+    print(f"ROC曲線を保存しました: {plot_path}")
 
 
 if __name__ == "__main__":

@@ -1,11 +1,8 @@
-"""Extract temporal landmark samples from recorded videos."""
+"""Extract temporal samples from per-frame landmark arrays."""
 
 import argparse
-import re
 from pathlib import Path
 
-import cv2
-import mediapipe as mp
 import numpy as np
 
 from experiment_utils import (
@@ -13,18 +10,7 @@ from experiment_utils import (
     experiment_directory,
     load_experiment_config,
 )
-
-
-LANDMARK_COUNT = 21
-VIDEO_SUFFIXES = {".avi", ".mkv", ".mov", ".mp4", ".wmv"}
-VIDEO_NAME_PATTERN = re.compile(
-    r"^s(?P<subject>\d+)_(?P<kind>[pf])(?P<index>\d+)$"
-)
-
-
-def load_window_length(experiment: int) -> int:
-    """Load and return L from an experiment configuration."""
-    return load_experiment_config(experiment).window_length
+from video_assignments import VideoAssignment, load_video_assignments
 
 
 def create_temporal_descriptors(
@@ -38,6 +24,8 @@ def create_temporal_descriptors(
         raise ValueError(
             f"フレーム特徴量は{FRAME_FEATURE_COUNT}次元の2次元配列が必要です"
         )
+    if not np.issubdtype(frame_features.dtype, np.number):
+        raise ValueError("フレーム特徴量は数値配列である必要があります")
 
     if len(frame_features) < window_length:
         return (
@@ -61,132 +49,61 @@ def create_temporal_descriptors(
     return descriptors_array[valid], frame_indices[valid]
 
 
-def extract_frame_features(video_path: Path) -> np.ndarray:
-    """Extract 84-dimensional left/right hand x-y features per frame."""
-    capture = cv2.VideoCapture(str(video_path))
-    if not capture.isOpened():
-        raise RuntimeError(f"動画を開けませんでした: {video_path}")
-
-    frame_features = []
-    mp_hands = mp.solutions.hands
-
-    try:
-        with mp_hands.Hands(
-            static_image_mode=False,
-            max_num_hands=2,
-            min_detection_confidence=0.5,
-            min_tracking_confidence=0.5,
-        ) as hands:
-            while True:
-                success, frame = capture.read()
-                if not success:
-                    break
-
-                frame_feature = np.full((2, LANDMARK_COUNT, 2), np.nan)
-                frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-                results = hands.process(frame_rgb)
-
-                if results.multi_hand_landmarks and results.multi_handedness:
-                    for hand_landmarks, handedness in zip(
-                        results.multi_hand_landmarks,
-                        results.multi_handedness,
-                    ):
-                        hand_label = handedness.classification[0].label
-                        hand_index = 0 if hand_label == "Left" else 1
-                        for landmark_index, landmark in enumerate(
-                            hand_landmarks.landmark
-                        ):
-                            frame_feature[
-                                hand_index, landmark_index
-                            ] = (landmark.x, landmark.y)
-
-                frame_features.append(frame_feature.reshape(-1))
-    finally:
-        capture.release()
-
-    return np.asarray(frame_features, dtype=float).reshape(
-        -1, FRAME_FEATURE_COUNT
+def sample_output_path(
+    assignment: VideoAssignment,
+    output_dir: Path,
+) -> Path:
+    """Map an assignment to its temporal sample array."""
+    return (output_dir / assignment.directory / assignment.video).with_suffix(
+        ".npy"
     )
 
 
-def sample_output_path(
-    video_path: Path,
-    data_dir: Path,
-    output_dir: Path,
-) -> Path:
-    """Map data/<split>/sXX_pYY.mp4 to samples/<split>/sXX_pYY.npy."""
-    relative_path = video_path.relative_to(data_dir)
-    return (output_dir / relative_path).with_suffix(".npy")
-
-
-def sample_index_output_path(
-    video_path: Path,
-    data_dir: Path,
-    output_dir: Path,
-) -> Path:
-    """Map a video to its corresponding temporal-index array."""
-    relative_path = video_path.relative_to(data_dir).with_suffix(".npy")
-    return output_dir / relative_path
-
-
-def find_videos(
-    data_dir: Path,
-    subject: int | None = None,
-    prompt: int | None = None,
-) -> list[Path]:
-    """Find videos and optionally filter by subject and prompt indices."""
-    videos = []
-    for path in sorted(data_dir.rglob("*")):
-        if not path.is_file() or path.suffix.lower() not in VIDEO_SUFFIXES:
-            continue
-
-        match = VIDEO_NAME_PATTERN.match(path.stem)
-        if match is None:
-            continue
-        if subject is not None and int(match["subject"]) != subject:
-            continue
-        if prompt is not None and (
-            match["kind"] != "p" or int(match["index"]) != prompt
-        ):
-            continue
-        videos.append(path)
-    return videos
-
-
 def extract_samples(
-    data_dir: Path,
+    assign_csv_path: Path,
+    landmarks_dir: Path,
     output_dir: Path,
-    window_length: int = 4,
-    subject: int | None = None,
-    prompt: int | None = None,
+    window_length: int,
     force: bool = False,
     indices_output_dir: Path | None = None,
 ) -> list[Path]:
-    """Save temporal descriptors and frame indices for each input video."""
-    video_paths = find_videos(data_dir, subject=subject, prompt=prompt)
-    if not video_paths:
-        raise FileNotFoundError("条件に一致する動画が見つかりません")
-
+    """Create temporal descriptors from assigned landmark arrays."""
+    assignments = load_video_assignments(assign_csv_path)
     if indices_output_dir is None:
         indices_output_dir = output_dir.parent / "sample_indices"
 
+    work_items: list[tuple[Path, Path, Path]] = []
+    for assignment in assignments:
+        relative_array_path = assignment.video.with_suffix(".npy")
+        landmarks_path = landmarks_dir / assignment.directory / relative_array_path
+        output_path = sample_output_path(assignment, output_dir)
+        indices_path = indices_output_dir / assignment.directory / relative_array_path
+        if not landmarks_path.is_file():
+            raise FileNotFoundError(
+                f"ランドマークファイルが見つかりません: {landmarks_path}"
+            )
+        work_items.append((landmarks_path, output_path, indices_path))
+
     output_paths = []
-    for video_index, video_path in enumerate(video_paths, start=1):
-        output_path = sample_output_path(video_path, data_dir, output_dir)
-        indices_path = sample_index_output_path(
-            video_path,
-            data_dir,
-            indices_output_dir,
-        )
+    for video_index, (landmarks_path, output_path, indices_path) in enumerate(
+        work_items,
+        start=1,
+    ):
         if output_path.is_file() and indices_path.is_file() and not force:
             print(f"スキップ（既存）: {output_path}")
             continue
 
         print(
-            f"Processing ({video_index}/{len(video_paths)}): {video_path}",
+            f"Processing ({video_index}/{len(work_items)}): {landmarks_path}",
             flush=True,
         )
-        frame_features = extract_frame_features(video_path)
+        try:
+            frame_features = np.load(landmarks_path, allow_pickle=False)
+        except (OSError, ValueError) as error:
+            raise ValueError(
+                f"ランドマークファイルを読み込めません: {landmarks_path}"
+            ) from error
+
         descriptors, frame_indices = create_temporal_descriptors(
             frame_features,
             window_length,
@@ -197,7 +114,7 @@ def extract_samples(
         np.save(indices_path, frame_indices)
         output_paths.append(output_path)
         print(
-            f"{video_path}: {len(frame_features)}フレーム, "
+            f"{landmarks_path}: {len(frame_features)}フレーム, "
             f"{len(descriptors)}サンプル -> {output_path}, "
             f"フレーム番号 -> {indices_path}"
         )
@@ -207,7 +124,7 @@ def extract_samples(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="動画からMediaPipeランドマークの時間窓サンプルを作成します。"
+        description="ランドマーク配列から時間窓サンプルを作成します。"
     )
     parser.add_argument(
         "experiment",
@@ -215,16 +132,9 @@ def parse_args() -> argparse.Namespace:
         help="実験番号（例: 1 -> experiments/exp01）",
     )
     parser.add_argument(
-        "--data-dir",
-        type=Path,
-        help="入力動画のルートディレクトリ（既定値: 実験設定のdata）",
-    )
-    parser.add_argument("--subject", type=int, help="被験者インデックス")
-    parser.add_argument("--prompt", type=int, help="プロンプトインデックス")
-    parser.add_argument(
         "--force",
         action="store_true",
-        help="既存の入力サンプルを上書きして再処理する",
+        help="既存のサンプルとフレーム番号を上書きする",
     )
     return parser.parse_args()
 
@@ -233,23 +143,18 @@ def main() -> None:
     args = parse_args()
     try:
         config = load_experiment_config(args.experiment)
-        data_dir = args.data_dir if args.data_dir is not None else config.data_dir
-        if not data_dir.is_dir():
-            raise FileNotFoundError(
-                f"入力ディレクトリが見つかりません: {data_dir}"
-            )
-
-        output_dir = experiment_directory(args.experiment) / "samples"
-        extract_samples(
-            data_dir=data_dir,
-            output_dir=output_dir,
+        experiment_dir = experiment_directory(args.experiment)
+        output_paths = extract_samples(
+            assign_csv_path=experiment_dir / "assign.csv",
+            landmarks_dir=experiment_dir / "landmarks",
+            output_dir=experiment_dir / "samples",
             window_length=config.window_length,
-            subject=args.subject,
-            prompt=args.prompt,
             force=args.force,
         )
-    except (FileNotFoundError, RuntimeError, ValueError) as error:
+    except (FileNotFoundError, ValueError) as error:
         raise SystemExit(f"エラー: {error}") from error
+
+    print(f"{len(output_paths)}件の入力サンプルを保存しました")
 
 
 if __name__ == "__main__":

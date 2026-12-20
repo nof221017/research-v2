@@ -11,15 +11,16 @@ from assign_data import copy_assigned_data
 
 
 class AssignDataTests(unittest.TestCase):
-    def test_copies_videos_into_csv_destination_directories(self):
+    def test_copies_assigned_videos_and_preserves_relative_subdirectories(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = Path(temporary_directory)
             source_dir = root / "collected"
-            source_dir.mkdir()
-            (source_dir / "s01_p02.mp4").write_bytes(b"video")
+            source_path = source_dir / "clips" / "clip_001.mp4"
+            source_path.parent.mkdir(parents=True)
+            source_path.write_bytes(b"video")
             assign_csv = root / "assign.csv"
             assign_csv.write_text(
-                'subject, prompt, dir\n1, 2, "validation\\enrollment"\n',
+                "video,dir\nclips/clip_001.mp4,validation/enrollment\n",
                 encoding="utf-8",
             )
 
@@ -30,7 +31,13 @@ class AssignDataTests(unittest.TestCase):
             )
 
             expected_path = (
-                root / "exp" / "data" / "validation" / "enrollment" / "s01_p02.mp4"
+                root
+                / "exp"
+                / "data"
+                / "validation"
+                / "enrollment"
+                / "clips"
+                / "clip_001.mp4"
             )
             self.assertEqual(output_paths, [expected_path])
             self.assertEqual(expected_path.read_bytes(), b"video")
@@ -43,9 +50,9 @@ class AssignDataTests(unittest.TestCase):
             (source_dir / "s01_p02.mp4").write_bytes(b"video")
             assign_csv = root / "assign.csv"
             assign_csv.write_text(
-                "subject,prompt,dir\n"
-                "1,2,training\n"
-                "1,3,validation/probe\n",
+                "video,dir\n"
+                "s01_p02.mp4,training\n"
+                "s01_f01.mp4,validation/probe\n",
                 encoding="utf-8",
             )
             output_dir = root / "exp" / "data"
@@ -64,14 +71,14 @@ class AssignDataTests(unittest.TestCase):
             (source_dir / "s01_p03.mp4").write_bytes(b"another")
             assign_csv = root / "assign.csv"
             assign_csv.write_text(
-                "subject,prompt,dir\n"
-                "1,2,training\n"
-                "1,3,training\n",
+                "video,dir\n"
+                "s01_p02.mp4,training\n"
+                "s01_p03.mp4,training\n",
                 encoding="utf-8",
             )
             destination_dir = root / "exp" / "data" / "training"
-            destination = destination_dir / "s01_p02.mp4"
             destination_dir.mkdir(parents=True)
+            destination = destination_dir / "s01_p02.mp4"
             destination.write_bytes(b"old")
             new_destination = destination_dir / "s01_p03.mp4"
 
@@ -99,12 +106,16 @@ class AssignDataTests(unittest.TestCase):
             root = Path(temporary_directory)
             assign_csv = root / "assign.csv"
             assign_csv.write_text(
-                "subject,prompt,dir\n1,2,../outside\n",
+                "video,dir\ns01_p02.mp4,../outside\n",
                 encoding="utf-8",
             )
 
             with self.assertRaises(ValueError):
-                copy_assigned_data(assign_csv, root / "collected", root / "exp" / "data")
+                copy_assigned_data(
+                    assign_csv,
+                    root / "collected",
+                    root / "exp" / "data",
+                )
 
 
 if __name__ == "__main__":

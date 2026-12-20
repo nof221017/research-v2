@@ -1,0 +1,184 @@
+\documentclass[twoside,twocolumn]{ujarticle}
+%\usepackage{type1cm}
+\usepackage{outline-ec}
+\usepackage{amsmath,amssymb,verbatim,ascmac,multicol}
+\usepackage{tabularx}
+% dvioutで確認する場合は以下を有効にする
+%\usepackage[dviout]{graphicx,color}
+% pdf化する場合は以下を有効にする
+\usepackage[dvipdfmx]{graphicx,color}
+
+
+
+%
+% --------------------------------------------------------------------------
+% 本文開始
+%
+\begin{document}
+
+\twocolumn[
+\begin{center}
+  {\Large \bf 研究メモ}
+  \par
+  \vspace{5mm}
+  {\normalsize 長谷川 颯一}
+  \vspace{3mm}
+\end{center}
+\vspace{5mm}
+]
+
+%
+% --------------------------------------------------------------------------
+% 第1節
+%
+\section{先行研究}
+%
+本研究は，Rothらの研究「On Continuous User Authentication via Typing Behavior」を基に進める．
+この研究の概要を以下に簡単にまとめる．
+
+\subsection{提案された手法}
+
+\noindent \textbf{特徴量の抽出}
+
+Rothらは，各フレームから左右の手の特徴を抽出している．
+LDAによって手指領域の検出を行い，以下の2種類の特徴量を抽出している．
+\begin{enumerate}
+  \setlength{\parskip}{0cm}
+  \setlength{\itemsep}{0cm}
+  \item Shape Context：手の輪郭形状を表す特徴量
+  \item Centroid：手の領域の重心位置
+\end{enumerate}
+Shape Contextは，手の輪郭を，重心を中心とした3つの同心円と12の角度方向に分割し，
+各領域に含まれる輪郭点の分布をヒストグラムで表現する．
+以上より，1フレームは76次元の特徴記述子で表現される．
+
+この特徴記述子に対し，Bag of Words（BoW），Bag of Phrases（BoP），Bag of Multi-dimensional Phrases（BoMP）の3種類の特徴表現を行い，
+それぞれの特徴表現に基づいて動画間の類似度を算出している．
+
+\vspace{0.2cm}
+\noindent \textbf{BoW}
+
+BoWは，本研究の中間発表で検証した手法である．
+抽出した特徴量を，k-means法によってクラスタリングし，各フレームの特徴量を最も近いコードワードに割り当てる．
+その後，動画中の各コードワードの出現回数をカウントし，正規化することでヒストグラムを得る．
+登録映像と認証映像のヒストグラムの内積を算出することで，動画間の類似度が得られる．
+
+\vspace{0.2cm}
+\noindent \textbf{BoP}
+
+BoWには，時間的な情報が失われるという欠点がある．
+この問題を改善するために検討されたのがBoPである．
+BoPでは，単独のコードワードだけでなく，コードワードの出現順序や時間的な配置関係を考慮する．
+これにより，単なるコードワードの出現頻度だけでなく，コードワードの出現パターンを特徴量として利用できる．
+しかし，BoWやBoPでは，左手の形状や動きが一致していても，右手のそれらが一致していない場合に違うコードワードに割り当てられてしまい，
+この一致が類似度に反映されない可能性がある．
+
+\vspace{0.2cm}
+\noindent \textbf{BoMP}
+
+この問題を改善するために検討されたのがBoMPである．
+BoMPでは，次の4種類のコードブックを作成する．
+\begin{enumerate}
+  \setlength{\parskip}{0cm}
+  \setlength{\itemsep}{0cm}
+  \item 左手のShape Contextのコードブック
+  \item 左手のCentroidのコードブック
+  \item 右手のShape Contextのコードブック
+  \item 右手のCentroidのコードブック
+\end{enumerate}
+BoPでは，これらを1つのコードブックにまとめていたが，BoMPではそれぞれのコードブックを独立して扱う．
+そのため，例えば左手の形状が一致し，右手の形状が一致しない場合でも，一致した特徴量の情報を類似度に反映できると考えられる．
+
+\subsection{実験と結果}
+
+Rothらは，63人の被験者を対象に，固定文章・自由文章を入力した際のデータを収集した．
+前節で述べた3種類の特徴表現を用いた場合の認証性能を比較した結果，BoMPが最も高い認証性能を示した．
+\begin{table}[htbp]
+  \centering
+  \caption{BoW，BoP，BoMPの認証性能比較}
+  \label{tab:BoW_BoP_BoMP}
+  \begin{tabular}{c|ccc}
+    \hline \hline
+    手法 & AUC & TPR0 & FPR0 \\
+    \hline
+    BoW  & 0.9934 & 6.9 & 21.5 \\
+    BoP  & 0.9937 & 13.6 & 21.7 \\
+    BoMP & 0.9975 & 27.4 & 4.3 \\
+    \hline \hline
+  \end{tabular}
+\end{table}
+TPR0は，FPRが$0.001\%$のときのTrue Positive Rate
+（他人を誤って本人と判定する確率を$0.001\%$に抑えた場合に，本人を正しく本人と判定できる割合）を表す．
+FPR0は，TPRが$99\%$のときのFalse Positive Rate
+（本人を正しく本人と判定する確率を$99\%$にした場合の，他人を誤って本人と判定する割合）を表す．
+
+さらに，パラメータ$L$（連結フレーム数）と$D$（コードワード数）を変化させた場合の認証性能の比較も行っている．
+連結フレーム数については，$L = 4$のときに最も高い認証性能が得られ，
+コードワード数については，$D \approx 400$付近で性能が飽和した．
+
+他にも，
+\begin{itemize}
+  \setlength{\parskip}{0cm}
+  \setlength{\itemsep}{0cm}
+  \item 登録した動画・認証対象の動画の長さが長いほど，認証性能が向上する傾向があること
+  \item 静的特徴のみを用いた場合よりも高い認証性能が得られたこと
+  \item BoMPの認証性能は，キーストロークダイナミクスを用いた認証手法よりも高いこと
+\end{itemize}
+が報告されている．
+
+%
+% --------------------------------------------------------------------------
+% 第2節
+%
+\section{実験内容}
+%
+
+\subsection{打鍵動画像の収集}
+
+以下のような条件で打鍵時の動画像を撮影した．
+\begin{table}[htbp]
+  \setlength{\intextsep}{0cm}    % [h]指定などの表の前後を詰める
+  \centering
+  \begin{tabular}{ll}
+    項目 & 条件 \\
+    \hline
+    被験者 & EC科（出身）の$19 \sim 21$歳の学生 \\
+    撮影回数 & 1人あたり5回 \\
+    入力文章 & 固定文章$\times$4・自由文章$\times1$ \\
+    文章の長さ & $40 \sim 50$words程度 \\
+    カメラ & Webカメラ (SmartCam C960 AF) \\
+    FPS & 30fps \\
+    カメラ位置 & 固定 \\
+    キーボード & 固定
+  \end{tabular}
+\end{table}
+
+\subsection{処理の流れ}
+
+取得した動画は，以下のような流れで処理する．
+\begin{enumerate}
+  \setlength{\parskip}{0cm}
+  \setlength{\itemsep}{0cm}
+  \item 動画を，学習用(training)，検証用(validation)，テスト用(test)に分割する．
+  \item 検証用の動画は，さらに登録用(enrollment)と閾値決定用(probe)に分割する．
+  \item 学習用の動画を用いてコードブックを構築する．
+  \item 登録用の動画を用いて個人ごとの特徴表現を作成する．
+  \item 登録用と閾値決定用の動画間の類似度を算出し，認証閾値を決定する．
+  \item 登録した特徴表現とテスト用の動画との類似度を算出し，検証で決定した閾値を用いて認証を行う．
+  \item 認証結果を評価指標に基づいて評価する．
+\end{enumerate}
+
+\subsection{BoWの認証性能}
+
+\subsection{テスト用動画の長さによる認証性能の変化}
+
+継続認証においては，他人の操作が確認された場合，早い段階でロックアウトすることが重要である．
+そのため，テスト用動画が短い場合でも高い認証性能を示すことが望ましい．
+そこで，テスト用動画の長さを変化させた場合の認証性能の変化を評価する．
+
+\subsection{自由文章打鍵時の認証性能の変化}
+
+実運用を考えた場合，ユーザーの入力は自由文章であることがほとんどであると考えられる．
+そこで，自由文章の入力時の動画をテスト用の動画として使用した際の認証性能を評価する．
+
+\end{document}

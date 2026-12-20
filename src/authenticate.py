@@ -15,7 +15,7 @@ from experiment_utils import experiment_directory
 
 
 HISTOGRAM_FILENAME = re.compile(
-    r"^s(?P<subject>\d+)_p(?P<prompt>\d+)\.npy$"
+    r"^s(?P<subject>\d+)_p(?P<prompt>\d+)(?:_c[A-Za-z0-9_-]+)?\.npy$"
 )
 
 
@@ -53,12 +53,12 @@ def validate_subject(subject: int, name: str = "被験者番号") -> None:
 
 
 def parse_histogram_filename(path: Path) -> tuple[int, int]:
-    """Parse subject and prompt indices from sXX_pYY.npy."""
+    """Parse subject and prompt indices from regular or clip histogram names."""
     match = HISTOGRAM_FILENAME.match(path.name)
     if not match:
         raise ValueError(
             f"ヒストグラム名が不正です: {path} "
-            "(期待形式: sXX_pYY.npy)"
+            "(期待形式: sXX_pYY.npy または sXX_pYY_<clip_id>.npy)"
         )
     subject = int(match.group("subject"))
     prompt = int(match.group("prompt"))

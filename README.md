@@ -16,7 +16,9 @@ research/
 │   ├── exp001/
 │   │   ├── config.json
 │   │   ├── assign.csv
+│   │   ├── clips.csv
 │   │   ├── data/
+│   │   ├── landmarks/
 │   │   │   ├── training/
 │   │   │   ├── validation/
 │   │   │   │   ├── enrollment/
@@ -109,13 +111,17 @@ research/
 | 順序 | 処理 | 入力 | 出力 |
 | --- | --- | --- | --- |
 | 1 | `prompt_capture.py`、`freetext_capture.py`または`video_recorder.py`で録画 | 被験者番号、プロンプト番号または録画番号、保存先 | `data/<分割>/<サブセット>/sXX_pYY.mp4`または`sXX_fYY.mp4` |
-| 2 | `assign_data.py`で実験データを割り当て | `data/collected/`の動画と`experiments/expEE/assign.csv` | `experiments/expEE/data/` |
-| 3 | `extract_sample.py`で特徴量抽出 | 実験データと設定の`L` | `experiments/expEE/samples/`と`experiments/expEE/sample_indices/` |
-| 4 | `build_codebook.py`でコードブック学習 | training入力サンプルと実験設定の`L`、`D`、`seed` | `experiments/expEE/models/codebook.npy` |
-| 5 | `encode_histogram.py`でヒストグラム作成 | 入力サンプルとコードブック | `experiments/expEE/histograms/<分割>/<サブセット>/sXX_pYY.npy` |
-| 6 | `calibrate_threshold.py`で閾値決定 | 被験者ごとのvalidationヒストグラム | `experiments/expEE/threshold/sXX_threshold.npy`、`experiments/expEE/threshold/sXX_threshold.json` |
-| 7 | `authenticate.py`で本人認証 | test/probeヒストグラムと被験者閾値 | `experiments/expEE/results/authentication.csv` |
-| 8 | `calculate_offset.py`でオフセット空間を計算 | validation/enrollment・probeの入力サンプルとコードブック | `experiments/expEE/offset/validation/` |
+| 2 | `assign.csv`で実験に使う動画と分割先を指定 | `data/collected/`の動画 | `experiments/expEE/assign.csv` |
+| 3 | `extract_landmarks.py`でフレームごとのランドマークを抽出 | `assign.csv`と`data/collected/`の動画 | `experiments/expEE/landmarks/` |
+| 4 | `extract_sample.py`で時間窓サンプルを作成 | ランドマークと設定の`L` | `experiments/expEE/samples/`と`experiments/expEE/sample_indices/` |
+| 5 | `build_codebook.py`でコードブック学習 | training入力サンプルと実験設定の`L`、`D`、`seed` | `experiments/expEE/models/codebook.npy` |
+| 6 | `encode_histogram.py`でヒストグラム作成 | 入力サンプルとコードブック | `experiments/expEE/histograms/<分割>/<サブセット>/sXX_pYY.npy` |
+| 7 | `calibrate_threshold.py`で閾値決定 | 被験者ごとのvalidationヒストグラム | `experiments/expEE/threshold/sXX_threshold.npy`、`experiments/expEE/threshold/sXX_threshold.json` |
+| 8 | `authenticate.py`で本人認証 | test/probeヒストグラムと被験者閾値 | `experiments/expEE/results/authentication.csv` |
+| 9 | `calculate_offset.py`でオフセット空間を計算 | validation/enrollment・probeの入力サンプルとコードブック | `experiments/expEE/offset/validation/` |
+
+クリップ単位で処理する場合は、`assign.csv`の代わりに`clips.csv`を用いて、
+ランドマークと時間窓サンプルを一度に抽出できます。
 
 ### 実験設定
 
@@ -128,8 +134,9 @@ experiments/expEE/config.json
 設定には、連結するフレーム数`L`、コードワード数`D`、乱数シード`seed`、
 使用する手法`method`、および動画データのディレクトリ`data`を記述します。
 `data`が相対パスの場合は設定ファイルがある実験ディレクトリから解決します。
-たとえば`"data": "data"`は`experiments/expEE/data/`を指します。実験番号を指定すると、
-対応する設定から入力サンプル、コードブック、ヒストグラムの保存先を決定します。
+ランドマーク抽出は`assign.csv`と`data/collected/`を、サンプル抽出は実験内の
+`landmarks/`を入力に使い、これらの抽出処理では設定の`data`を参照しません。
+設定の`data`項目は現行の設定形式に従って記述します。
 
 ### 保存先とファイル名
 
@@ -147,20 +154,22 @@ experiments/expEE/config.json
 
 | 種類 | 保存形式 |
 | --- | --- |
-| 録画動画 | `data/<分割>/<サブセット>/sXX_pYY.mp4`または`sXX_fYY.mp4` |
-| 入力サンプル | `experiments/expEE/samples/<分割>/<サブセット>/sXX_pYY.npy`または`sXX_fYY.npy` |
-| サンプルのフレーム番号 | `experiments/expEE/sample_indices/<分割>/<サブセット>/sXX_pYY.npy`または`sXX_fYY.npy` |
+| 収集動画 | `data/collected/<assign.csvのvideo欄>` |
+| フレームごとのランドマーク | `experiments/expEE/landmarks/<dir>/<video相対パスを.npyに変更したパス>` |
+| 入力サンプル | `experiments/expEE/samples/<dir>/<video相対パスを.npyに変更したパス>` |
+| サンプルのフレーム番号 | `experiments/expEE/sample_indices/<dir>/<video相対パスを.npyに変更したパス>` |
 | コードブック | `experiments/expEE/models/codebook.npy` |
 | ヒストグラム | `experiments/expEE/histograms/<分割>/<サブセット>/sXX_pYY.npy` |
 | オフセット空間 | `experiments/expEE/offset/validation/sXX_pYY__sAA_pBB.csv` |
 | 閾値 | `experiments/expEE/threshold/sXX_threshold.npy` |
 | 閾値メタデータ | `experiments/expEE/threshold/sXX_threshold.json` |
 
-例えば、被験者3、プロンプト7、実験1の場合、
-validation/enrollmentから作成される主なファイルは次のとおりです。
+例えば、被験者3、プロンプト7の動画を`validation/enrollment`に割り当てる場合、
+主なファイルは次のとおりです。
 
 ```text
-data/validation/enrollment/s03_p07.mp4
+data/collected/s03_p07.mp4
+experiments/exp01/landmarks/validation/enrollment/s03_p07.npy
 experiments/exp01/samples/validation/enrollment/s03_p07.npy
 experiments/exp01/sample_indices/validation/enrollment/s03_p07.npy
 experiments/exp01/histograms/validation/enrollment/s03_p07.npy
@@ -180,7 +189,9 @@ experiments/exp01/histograms/validation/enrollment/s03_p07.npy
 | `prompt_capture.py` | プロンプト入力とWebカメラ録画を同時に実行します。 | 被験者データの収集 |
 | `freetext_capture.py` | 自由入力とWebカメラ録画を同時に実行します。 | 自由な文章を入力するデータの収集 |
 | `assign_data.py` | 割り当てCSVに基づいて収集済み動画を実験用フォルダへコピーします。 | 実験データの準備 |
-| `extract_sample.py` | 録画済み動画からMediaPipeランドマーク特徴量と時間窓の開始フレーム番号を保存します。 | 動画から入力サンプルへの変換 |
+| `extract_landmarks.py` | 割り当てられた収集済み動画からフレームごとのMediaPipeランドマーク特徴量を保存します。 | 動画からランドマークへの変換 |
+| `extract_sample.py` | ランドマーク配列から時間窓サンプルと開始フレーム番号を保存します。 | ランドマークから入力サンプルへの変換 |
+| `extract_clips.py` | `clips.csv`の区間ごとにランドマーク、時間窓サンプル、開始フレーム番号を保存します。 | クリップ単位の抽出 |
 | `build_codebook.py` | 実験設定とtrainingサンプルからBoWコードブックを作成します。 | コードブックの学習 |
 | `encode_histogram.py` | 入力サンプルをコードブックへ割り当て、L1正規化したヒストグラムを作成します。 | validation/testヒストグラムの作成 |
 | `calculate_offset.py` | validation/enrollmentとvalidation/probeの全ペアについて、同一コードワードのフレーム差をCSVへ保存します。 | BoP用オフセット空間の確認 |
@@ -294,11 +305,22 @@ python src\freetext_capture.py 3 1 --save-dir validation/probe --force
 
 ### `assign_data.py`
 
-`experiments/expEE/assign.csv`の`subject`、`prompt`、`dir`列に基づき、
-`data/collected/sXX_pYY.mp4`を`experiments/expEE/data/<dir>/`へコピーします。
-`dir`には`training`や`validation\enrollment`のような相対ディレクトリを指定します。
+`experiments/expEE/assign.csv`の`video`、`dir`列に基づき、
+`data/collected/<video>`を`experiments/expEE/data/<dir>/<video>`へコピーします。
+`video`は`data/collected/`からの相対パスで、`dir`は`training`や
+`validation\enrollment`のような相対ディレクトリです。自由入力動画や
+`clips/clip_001.mp4`のようなサブディレクトリ内の動画も指定できます。
 コピー先に同名ファイルがある場合はスキップします。
 明示的に上書きする場合は`--force`を指定してください。
+このコピーは任意です。ランドマーク抽出は`experiments/expEE/data/`を使わず、
+`data/collected/`から直接読み込みます。
+
+```csv
+video,dir
+s01_p02.mp4,training
+s03_f01.mp4,validation\probe
+clips/clip_001.mp4,test\probe
+```
 
 ```powershell
 # exp02のassign.csvに従って動画をコピー
@@ -308,36 +330,76 @@ python src\assign_data.py 2
 python src\assign_data.py 2 --force
 ```
 
-### `extract_sample.py`
+### `extract_landmarks.py`
 
-実験設定`experiments/expXX/config.json`の`L`を読み込み、設定の`data`が指す動画から
-Lフレームの時間窓サンプルを作成します。時間窓には50%オーバーラップを使用し、
-動画ごとの時間窓特徴量を`experiments/expXX/samples/`へ、各時間窓の開始フレーム番号を
-`experiments/expXX/sample_indices/`へ保存します。フレーム番号は特徴量配列の行と同じ順序で対応します。
-既存のサンプルとフレーム番号が両方存在する場合は既定でスキップします。
-自由入力録画（`sXX_fYY.mp4`）も処理対象です。`--prompt`を指定した場合は
-プロンプト録画（`sXX_pYY.mp4`）だけが対象です。
+`experiments/expXX/assign.csv`を読み、`data/collected/`内の割り当て動画から
+フレームごとのランドマーク特徴量を抽出します。実験用`data/`への動画コピーは不要です。
+各フレームは左右手のx/y座標84次元で、未検出の値はNaNとして保存します。
+出力先は`experiments/expXX/landmarks/<dir>/<videoの相対パス>.npy`です。
+既存ファイルは既定でスキップし、再抽出には`--force`を指定します。
 
 | 引数 | 型 | 概要 | 既定値 |
 | --- | --- | --- | --- |
 | `experiment` | 位置引数 | 実験番号（例: `1`は`exp01`） | なし |
-| `--data-dir` | Path | 入力動画のルートディレクトリ（実験設定の`data`を上書き） | 実験設定の`data` |
-| `--subject` | int | 被験者番号でフィルタ | 指定なし |
-| `--prompt` | int | プロンプト番号でフィルタ | 指定なし |
+| `--force` | flag | 既存のランドマークを上書きして再抽出する | 指定なし |
+
+```powershell
+# assign.csvに割り当てた動画からランドマークを抽出
+python src\extract_landmarks.py 1
+
+# 既存のランドマークを再抽出して上書き
+python src\extract_landmarks.py 1 --force
+```
+
+### `extract_sample.py`
+
+実験設定`experiments/expXX/config.json`の`L`を読み込み、
+`experiments/expXX/landmarks/`内の割り当て済みランドマークからLフレームの時間窓サンプルを
+作成します。時間窓には50%オーバーラップを使用し、サンプルを
+`experiments/expXX/samples/`へ、各時間窓の開始フレーム番号を
+`experiments/expXX/sample_indices/`へ保存します。フレーム番号は入力動画またはクリップ内の
+フレーム番号です。既存のサンプルとフレーム番号が両方存在する場合は既定でスキップします。
+
+| 引数 | 型 | 概要 | 既定値 |
+| --- | --- | --- | --- |
+| `experiment` | 位置引数 | 実験番号（例: `1`は`exp01`） | なし |
 | `--force` | flag | 既存の入力サンプルを上書きする | 指定なし |
 
 ```powershell
-# すべての動画から入力サンプルを作成
+# assign.csvに割り当てたランドマークから入力サンプルを作成
 python src\extract_sample.py 1
-
-# 被験者1のプロンプト2だけ処理
-python src\extract_sample.py 1 --subject 1 --prompt 2
-
-# 指定した入力ディレクトリで実験設定を上書き
-python src\extract_sample.py 1 --data-dir data
 
 # 既存サンプルを再処理して上書き
 python src\extract_sample.py 1 --force
+```
+
+### `extract_clips.py`
+
+`experiments/expEE/clips.csv`を読み、`data/collected/`にある元動画の指定区間から
+ランドマークと時間窓サンプルを抽出します。既定では`[start_sec, end_sec)`の半開区間
+(開始時刻を含み、終了時刻を含まない)として扱い、FPSに基づいてフレーム範囲へ変換します。
+終了時刻が元動画の長さを超える行や、重複した`clip_id`などがあれば抽出開始前にエラーにします。
+
+CSVの列は`video,start_sec,end_sec,output_dir,clip_id`です。`video`は
+`data/collected/`からの相対パス、`output_dir`は`test/probe`などの実験内相対パス、
+時刻は秒で指定します。出力ファイル名は`<元動画名>_<clip_id>.npy`で、landmarks、
+samples、sample_indicesの各ディレクトリに同じ相対パスで保存します。
+
+```csv
+video,start_sec,end_sec,output_dir,clip_id
+s01_p05.mp4,0,10,test\probe,c001
+s01_p05.mp4,10,20,test\probe,c002
+```
+
+```powershell
+# exp03/clips.csvに従ってランドマークとサンプルを抽出
+python src\extract_clips.py 3
+
+# 指定したCSVを使用
+python src\extract_clips.py 3 --clips-csv experiments\exp03\clips.csv
+
+# 既存の生成物を上書き
+python src\extract_clips.py 3 --force
 ```
 
 ### `build_codebook.py`
@@ -474,4 +536,20 @@ experiments/expEE/results/authentication.csv
 
 CSVには認証対象ファイル名、正解ラベル、照合対象被験者、登録ヒストグラム、
 類似度、閾値、各比較の判定、本人・他人判定数、多数決による最終判定を記録します。
+
+### `evaluate.py`
+
+`authentication.csv`を読み込み、照合先被験者ごとのTPR/FPRと、類似度スコアから
+ROC AUCおよびEERを計算します。`subject`行は被験者別、`macro`行は被験者別指標の
+平均、`micro`行は全比較をまとめた指標です。AUC/EERはgenuineとimpostorの両方を
+含む被験者で計算し、片方しかない場合は空欄になります。既定の出力先は
+`experiments/expEE/results/metrics.csv`です。
+
+```powershell
+# exp01の認証結果を評価
+python src\evaluate.py 1
+
+# 入出力CSVを指定
+python src\evaluate.py 1 --input experiments\exp01\results\authentication.csv --output experiments\exp01\results\metrics.csv
+```
 

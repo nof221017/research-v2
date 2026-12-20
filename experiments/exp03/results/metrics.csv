@@ -1,0 +1,24 @@
+experiment,scope,candidate_subject,comparison_count,genuine_count,impostor_count,tpr,fpr,fnr,auc,eer,status
+3,subject,1,42,2,40,1,0,0,1,0,ok
+3,subject,2,42,2,40,1,0,0,1,0,ok
+3,subject,3,42,2,40,1,0,0,1,0,ok
+3,subject,4,42,2,40,1,0,0,1,0,ok
+3,subject,5,42,2,40,1,0,0,1,0,ok
+3,subject,6,42,2,40,1,0,0,1,0,ok
+3,subject,7,42,2,40,0.5,0,0.5,1,0,ok
+3,subject,8,42,2,40,1,0,0,1,0,ok
+3,subject,9,42,2,40,0.5,0,0.5,1,0,ok
+3,subject,10,42,2,40,1,0,0,1,0,ok
+3,subject,11,42,2,40,1,0,0,1,0,ok
+3,subject,12,42,2,40,1,0,0,1,0,ok
+3,subject,13,42,2,40,1,0,0,1,0,ok
+3,subject,14,42,2,40,1,0,0,1,0,ok
+3,subject,15,42,2,40,1,0,0,1,0,ok
+3,subject,16,42,2,40,1,0,0,1,0,ok
+3,subject,17,42,2,40,1,0,0,1,0,ok
+3,subject,18,42,2,40,1,0,0,1,0,ok
+3,subject,19,42,2,40,1,0,0,1,0,ok
+3,subject,20,42,2,40,0.5,0,0.5,1,0,ok
+3,subject,21,42,2,40,1,0,0,1,0,ok
+3,macro,,882,42,840,0.928571428571,0,0.0714285714286,1,0,averaged over 21/21 candidate subjects with both classes
+3,micro,,882,42,840,0.928571428571,0,0.0714285714286,0.999971655329,0.00119047619048,ok

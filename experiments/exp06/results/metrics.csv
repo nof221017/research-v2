@@ -1,0 +1,24 @@
+experiment,scope,candidate_subject,comparison_count,genuine_count,impostor_count,tpr,fpr,fnr,auc,eer,status
+6,subject,1,48,0,48,,0,,,,ROC metrics unavailable: both classes are required
+6,subject,2,48,3,45,0,0,1,1,0,ok
+6,subject,3,48,3,45,0,0,1,0.496296296296,0.6,ok
+6,subject,4,48,3,45,1,0,0,1,0,ok
+6,subject,5,48,0,48,,0,,,,ROC metrics unavailable: both classes are required
+6,subject,6,48,3,45,1,0,0,1,0,ok
+6,subject,7,48,3,45,0.666666666667,0,0.333333333333,1,0,ok
+6,subject,8,48,0,48,,0,,,,ROC metrics unavailable: both classes are required
+6,subject,9,48,3,45,1,0,0,1,0,ok
+6,subject,10,48,3,45,1,0,0,1,0,ok
+6,subject,11,48,0,48,,0,,,,ROC metrics unavailable: both classes are required
+6,subject,12,48,0,48,,0,,,,ROC metrics unavailable: both classes are required
+6,subject,13,48,3,45,0.666666666667,0,0.333333333333,1,0,ok
+6,subject,14,48,3,45,1,0,0,1,0,ok
+6,subject,15,48,3,45,1,0,0,1,0,ok
+6,subject,16,48,3,45,0,0,1,1,0,ok
+6,subject,17,48,3,45,1,0,0,1,0,ok
+6,subject,18,48,3,45,1,0,0,1,0,ok
+6,subject,19,48,3,45,0.666666666667,0,0.333333333333,0.992592592593,0.0222222222222,ok
+6,subject,20,48,3,45,0.666666666667,0,0.333333333333,1,0,ok
+6,subject,21,48,3,45,1,0,0,1,0,ok
+6,macro,,1008,48,960,0.729166666667,0,0.270833333333,0.968055555556,0.0388888888889,averaged over 16/21 candidate subjects with both classes
+6,micro,,1008,48,960,0.729166666667,0,0.270833333333,0.95,0.0791666666667,ok

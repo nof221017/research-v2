@@ -1,0 +1,192 @@
+{
+  "experiment": 5,
+  "subject": 3,
+  "threshold": 0.49134793527059895,
+  "threshold_rule": "midpoint",
+  "genuine_min": 0.9785790833418135,
+  "impostor_max": 0.004116787199384328,
+  "genuine_count": 1,
+  "impostor_count": 20,
+  "genuine_min_pair": {
+    "score": 0.9785790833418135,
+    "enrollment": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\enrollment\\s03_p05.npy",
+    "probe": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\probe\\s03_p02.npy"
+  },
+  "impostor_max_pair": {
+    "score": 0.004116787199384328,
+    "subject": 11,
+    "enrollment_prompt": 5,
+    "probe_prompt": 2,
+    "enrollment": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\enrollment\\s03_p05.npy",
+    "probe": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\probe\\s11_p02.npy"
+  },
+  "genuine_scores": [
+    {
+      "score": 0.9785790833418135,
+      "enrollment": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\enrollment\\s03_p05.npy",
+      "probe": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\probe\\s03_p02.npy"
+    }
+  ],
+  "impostor_scores": [
+    {
+      "score": 0.0011708786289049778,
+      "subject": 1,
+      "enrollment_prompt": 5,
+      "probe_prompt": 4,
+      "enrollment": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\enrollment\\s03_p05.npy",
+      "probe": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\probe\\s01_p04.npy"
+    },
+    {
+      "score": 0.0027300991963940865,
+      "subject": 2,
+      "enrollment_prompt": 5,
+      "probe_prompt": 3,
+      "enrollment": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\enrollment\\s03_p05.npy",
+      "probe": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\probe\\s02_p03.npy"
+    },
+    {
+      "score": 3.4465866770898444e-06,
+      "subject": 4,
+      "enrollment_prompt": 5,
+      "probe_prompt": 5,
+      "enrollment": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\enrollment\\s03_p05.npy",
+      "probe": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\probe\\s04_p05.npy"
+    },
+    {
+      "score": 7.5156005306798e-05,
+      "subject": 5,
+      "enrollment_prompt": 5,
+      "probe_prompt": 4,
+      "enrollment": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\enrollment\\s03_p05.npy",
+      "probe": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\probe\\s05_p04.npy"
+    },
+    {
+      "score": 0.0013345337162700521,
+      "subject": 6,
+      "enrollment_prompt": 5,
+      "probe_prompt": 3,
+      "enrollment": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\enrollment\\s03_p05.npy",
+      "probe": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\probe\\s06_p03.npy"
+    },
+    {
+      "score": 0.0012008181824972278,
+      "subject": 7,
+      "enrollment_prompt": 5,
+      "probe_prompt": 2,
+      "enrollment": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\enrollment\\s03_p05.npy",
+      "probe": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\probe\\s07_p02.npy"
+    },
+    {
+      "score": 9.455717023629924e-05,
+      "subject": 8,
+      "enrollment_prompt": 5,
+      "probe_prompt": 5,
+      "enrollment": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\enrollment\\s03_p05.npy",
+      "probe": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\probe\\s08_p05.npy"
+    },
+    {
+      "score": 0.00013854786210466125,
+      "subject": 9,
+      "enrollment_prompt": 5,
+      "probe_prompt": 4,
+      "enrollment": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\enrollment\\s03_p05.npy",
+      "probe": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\probe\\s09_p04.npy"
+    },
+    {
+      "score": 0.0002869472886786171,
+      "subject": 10,
+      "enrollment_prompt": 5,
+      "probe_prompt": 3,
+      "enrollment": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\enrollment\\s03_p05.npy",
+      "probe": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\probe\\s10_p03.npy"
+    },
+    {
+      "score": 0.004116787199384328,
+      "subject": 11,
+      "enrollment_prompt": 5,
+      "probe_prompt": 2,
+      "enrollment": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\enrollment\\s03_p05.npy",
+      "probe": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\probe\\s11_p02.npy"
+    },
+    {
+      "score": 8.047421570921061e-05,
+      "subject": 12,
+      "enrollment_prompt": 5,
+      "probe_prompt": 5,
+      "enrollment": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\enrollment\\s03_p05.npy",
+      "probe": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\probe\\s12_p05.npy"
+    },
+    {
+      "score": 0.0006800387948650627,
+      "subject": 13,
+      "enrollment_prompt": 5,
+      "probe_prompt": 4,
+      "enrollment": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\enrollment\\s03_p05.npy",
+      "probe": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\probe\\s13_p04.npy"
+    },
+    {
+      "score": 0.0003624888912665795,
+      "subject": 14,
+      "enrollment_prompt": 5,
+      "probe_prompt": 3,
+      "enrollment": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\enrollment\\s03_p05.npy",
+      "probe": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\probe\\s14_p03.npy"
+    },
+    {
+      "score": 0.0006371064131510471,
+      "subject": 15,
+      "enrollment_prompt": 5,
+      "probe_prompt": 2,
+      "enrollment": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\enrollment\\s03_p05.npy",
+      "probe": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\probe\\s15_p02.npy"
+    },
+    {
+      "score": 0.001043831160211345,
+      "subject": 16,
+      "enrollment_prompt": 5,
+      "probe_prompt": 5,
+      "enrollment": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\enrollment\\s03_p05.npy",
+      "probe": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\probe\\s16_p05.npy"
+    },
+    {
+      "score": 0.0005170832792928719,
+      "subject": 17,
+      "enrollment_prompt": 5,
+      "probe_prompt": 4,
+      "enrollment": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\enrollment\\s03_p05.npy",
+      "probe": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\probe\\s17_p04.npy"
+    },
+    {
+      "score": 0.0034067758591206357,
+      "subject": 18,
+      "enrollment_prompt": 5,
+      "probe_prompt": 3,
+      "enrollment": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\enrollment\\s03_p05.npy",
+      "probe": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\probe\\s18_p03.npy"
+    },
+    {
+      "score": 0.00018610060243383678,
+      "subject": 19,
+      "enrollment_prompt": 5,
+      "probe_prompt": 2,
+      "enrollment": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\enrollment\\s03_p05.npy",
+      "probe": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\probe\\s19_p02.npy"
+    },
+    {
+      "score": 0.000650131168540977,
+      "subject": 20,
+      "enrollment_prompt": 5,
+      "probe_prompt": 5,
+      "enrollment": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\enrollment\\s03_p05.npy",
+      "probe": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\probe\\s20_p05.npy"
+    },
+    {
+      "score": 0.0006400689161481544,
+      "subject": 21,
+      "enrollment_prompt": 5,
+      "probe_prompt": 4,
+      "enrollment": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\enrollment\\s03_p05.npy",
+      "probe": "C:\\Users\\ec34113i\\research\\experiments\\exp05\\histograms\\validation\\probe\\s21_p04.npy"
+    }
+  ]
+}

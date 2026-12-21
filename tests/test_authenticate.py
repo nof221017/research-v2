@@ -19,6 +19,14 @@ class AuthenticateFilenameTests(unittest.TestCase):
             parse_histogram_filename(Path("s01_p05_c001.npy")),
             (1, 5),
         )
+        self.assertEqual(
+            parse_histogram_filename(Path("s02_f01.npy")),
+            (2, 1),
+        )
+        self.assertEqual(
+            parse_histogram_filename(Path("s02_f01_c004.npy")),
+            (2, 1),
+        )
 
     def test_rejects_malformed_clip_histogram_names(self):
         for filename in ("s01_p05_c.npy", "s01_p05_extra.npy"):
